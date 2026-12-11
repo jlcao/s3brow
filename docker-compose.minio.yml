@@ -1,0 +1,32 @@
+# 本地 MinIO（S3 兼容）测试服务
+#
+# 启动：docker compose -f docker-compose.minio.yml up -d
+# 若之前已用 docker run 启动过同名容器，先执行：docker rm -f s3brow-minio
+# 停止：docker compose -f docker-compose.minio.yml down
+# 数据卷 s3brow-minio-data 会保留对象数据，down 不会删除；如需清空执行 down -v
+#
+# 应用连接参数：
+#   Endpoint  http://127.0.0.1:9000
+#   Region    us-east-1
+#   AK / SK   s3brow / s3brow123456
+#   PathStyle 开启
+# 控制台：http://127.0.0.1:9001
+services:
+  minio:
+    image: bitnami/minio:latest
+    container_name: s3brow-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: s3brow
+      MINIO_ROOT_PASSWORD: s3brow123456
+      MINIO_DEFAULT_BUCKETS: s3brow-test
+    volumes:
+      # Bitnami MinIO 的实际数据目录是 /bitnami/minio/data
+      - s3brow-minio-data:/bitnami/minio/data
+    restart: unless-stopped
+
+volumes:
+  s3brow-minio-data:
+    name: s3brow-minio-data
