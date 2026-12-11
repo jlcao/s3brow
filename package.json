@@ -48,10 +48,15 @@
       "out/**/*"
     ],
     "mac": {
-      "category": "public.app-category.utilities"
+      "category": "public.app-category.utilities",
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.icns"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
     },
     "linux": {
       "target": [
@@ -63,7 +68,8 @@
       "synopsis": "S3 对象存储管理工具",
       "executableArgs": [
         "--no-sandbox"
-      ]
+      ],
+      "icon": "build/icons"
     }
   }
 }

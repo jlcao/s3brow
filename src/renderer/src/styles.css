@@ -12,6 +12,19 @@ body {
   overflow: hidden;
 }
 
+/* 桌面软件行为：界面文字不可选中/拖选，仅输入框内允许编辑与选择 */
+* {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .app-layout {
   height: 100vh;
   display: flex;

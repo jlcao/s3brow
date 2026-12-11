@@ -12,3 +12,8 @@ data/
 *.tsbuildinfo
 .workbuddy/
 .smoke/
+
+# WorkBuddy 内部文件与图标中间产物
+.workbuddy/
+*.miora
+build/icon.iconset/
