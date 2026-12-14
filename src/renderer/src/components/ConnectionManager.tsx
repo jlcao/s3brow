@@ -39,6 +39,7 @@ const DEFAULT_VALUES: Partial<S3ConnectionInput> = {
   secretAccessKey: '',
   forcePathStyle: true,
   useHttps: true,
+  compatSigning: false,
 }
 
 export function ConnectionManager({ open, onClose }: Props): JSX.Element {
@@ -83,6 +84,7 @@ export function ConnectionManager({ open, onClose }: Props): JSX.Element {
       ...values,
       forcePathStyle: true,
       useHttps: false,
+      compatSigning: false,
       sessionToken: '',
     })
   }
@@ -99,6 +101,7 @@ export function ConnectionManager({ open, onClose }: Props): JSX.Element {
       secretAccessKey: target.secretAccessKey,
       forcePathStyle: target.forcePathStyle,
       useHttps: target.useHttps ?? true,
+      compatSigning: target.compatSigning ?? false,
       sessionToken: target.sessionToken ?? '',
     })
   }
@@ -108,7 +111,18 @@ export function ConnectionManager({ open, onClose }: Props): JSX.Element {
       const values = await form.validateFields()
       setTesting(true)
       const result = await api.connections.test(values)
-      message.success(`${result.message}（${result.latencyMs ?? 0} ms）`)
+      // 自动探测命中的签名方式/Region 回填到表单，保存后即长期生效
+      const notes: string[] = []
+      if (result.appliedCompatSigning !== undefined) {
+        form.setFieldsValue({ compatSigning: result.appliedCompatSigning })
+        notes.push(result.appliedCompatSigning ? '已自动启用兼容签名' : '已自动改用标准签名')
+      }
+      if (result.appliedRegion) {
+        form.setFieldsValue({ region: result.appliedRegion })
+        notes.push(`Region 已自动切换为 ${result.appliedRegion}`)
+      }
+      const suffix = notes.length > 0 ? `；${notes.join('，')}，请点击「保存配置」生效` : ''
+      message.success(`${result.message}（${result.latencyMs ?? 0} ms）${suffix}`)
     } catch (error) {
       message.error(describeError(error))
     } finally {
@@ -223,8 +237,8 @@ export function ConnectionManager({ open, onClose }: Props): JSX.Element {
             <Form.Item label="Endpoint" name="endpoint">
               <Input placeholder="http://10.0.0.5:9000" />
             </Form.Item>
-            <Form.Item label="Region" name="region" rules={[{ required: true, message: '请输入 Region' }]}>
-              <Input placeholder="us-east-1" />
+            <Form.Item label="Region" name="region" tooltip="可留空，默认按 us-east-1 签名；测试连接会自动纠正为服务端要求的区域">
+              <Input placeholder="us-east-1（可留空）" />
             </Form.Item>
             <Form.Item label="Access Key ID" name="accessKeyId" rules={[{ required: true, message: '请输入 Access Key ID' }]}>
               <Input placeholder="AKIA..." autoComplete="off" />
@@ -236,6 +250,14 @@ export function ConnectionManager({ open, onClose }: Props): JSX.Element {
               <Input.Password placeholder="选填" autoComplete="off" />
             </Form.Item>
             <Form.Item label="Path Style" name="forcePathStyle" valuePropName="checked">
+              <Switch />
+            </Form.Item>
+            <Form.Item
+              label="兼容签名"
+              name="compatSigning"
+              valuePropName="checked"
+              tooltip="部分私有化/旧版 S3 网关只按 host;x-amz-date 校验签名，报 SignatureDoesNotMatch 时开启"
+            >
               <Switch />
             </Form.Item>
             <Form.Item label="使用 HTTPS" name="useHttps" valuePropName="checked">

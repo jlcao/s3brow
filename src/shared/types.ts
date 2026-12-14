@@ -10,6 +10,7 @@ export interface S3Connection {
   name: string
   /** 服务地址，如 http://10.0.0.5:9000，留空则使用 AWS 默认 */
   endpoint?: string
+  /** 区域，留空时按 us-east-1 处理 */
   region: string
   accessKeyId: string
   secretAccessKey: string
@@ -17,6 +18,11 @@ export interface S3Connection {
   forcePathStyle: boolean
   /** 是否使用 HTTPS，默认由 endpoint 协议推断 */
   useHttps?: boolean
+  /**
+   * 兼容签名：部分私有化/旧版 S3 网关不认 SDK 私有签名头，
+   * 开启后签名只覆盖 host / x-amz-date / x-amz-content-sha256。
+   */
+  compatSigning?: boolean
   /** 会话令牌（临时凭证场景） */
   sessionToken?: string
   createdAt: number
@@ -32,6 +38,10 @@ export interface ConnectionTestResult {
   message: string
   buckets?: number
   latencyMs?: number
+  /** 测试过程中自动切换了签名方式时回传，前端据此同步表单 */
+  appliedCompatSigning?: boolean
+  /** 测试过程中自动切换到可用 Region 时回传 */
+  appliedRegion?: string
 }
 
 /** 存储桶简要信息 */
