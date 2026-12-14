@@ -32,9 +32,18 @@ export default function App(): JSX.Element {
       const hasNewSuccess = incoming.some(
         (task) => task.status === 'success' && previousStatus.get(task.id) !== 'success'
       )
+      const failedTasks = incoming.filter(
+        (task) => task.status === 'failed' && previousStatus.get(task.id) !== 'failed'
+      )
       useAppStore.getState().setTasks(incoming)
       // 上传/下载成功后刷新当前目录，保证列表与远端一致
       if (hasNewSuccess) void useAppStore.getState().refreshObjects()
+      if (failedTasks.length > 0) {
+        const first = failedTasks[0]
+        const typeText = first.type === 'download' ? '下载' : '上传'
+        const extra = failedTasks.length > 1 ? `（另有 ${failedTasks.length - 1} 个任务失败）` : ''
+        message.error(`${typeText}失败：${first.name} - ${first.error || '未知错误'}${extra}`)
+      }
     })
     return unsubscribe
   }, [])

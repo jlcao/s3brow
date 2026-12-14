@@ -49,6 +49,19 @@ export class CancelledError extends AppError {
   }
 }
 
+/** 识别磁盘空间不足：不同平台文案不同，但底层错误码统一为 ENOSPC */
+export function isNoSpaceError(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code
+  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : ''
+  return code === 'ENOSPC' || /no space left on device/i.test(message)
+}
+
+/** 将传输异常转换为面向用户的错误文案 */
+export function describeTransferError(err: unknown): string {
+  if (isNoSpaceError(err)) return '磁盘空间不足，请释放磁盘空间后重试'
+  return (err instanceof Error && err.message) || '传输失败'
+}
+
 /** 将任意异常规范化为可安全返回给前端的结构（绝不泄露堆栈） */
 export function normalizeError(err: unknown): NonNullable<IpcResult['error']> {
   if (err instanceof AppError) {

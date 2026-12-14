@@ -12,7 +12,13 @@ import type {
 } from '@shared/types'
 import { getConfig } from '../config/env'
 import { logger } from '../core/logger'
-import { CancelledError, TransferError, ValidationError } from '../core/errors'
+import {
+  CancelledError,
+  describeTransferError,
+  isNoSpaceError,
+  TransferError,
+  ValidationError,
+} from '../core/errors'
 import { getConnection } from './connection.service'
 import { createS3Client } from './s3-client'
 import { getTransferSettings } from './settings.service'
@@ -170,7 +176,7 @@ async function runTask(task: InternalTask): Promise<void> {
       task.finishedAt = Date.now()
     } else {
       task.status = 'failed'
-      task.error = (err as Error).message || '传输失败'
+      task.error = describeTransferError(err)
       task.finishedAt = Date.now()
       logger.error('transfer', `${task.type} 失败`, { id: task.id, name: task.name, message: task.error })
     }
@@ -248,8 +254,11 @@ async function runDownload(task: InternalTask): Promise<void> {
   const fd = openSync(info.localPath, 'w+')
   try {
     ftruncateSync(fd, total)
-  } catch {
+  } catch (err) {
     closeSync(fd)
+    if (isNoSpaceError(err)) {
+      throw new TransferError('磁盘空间不足，无法创建本地文件，请释放磁盘空间后重试')
+    }
     throw new TransferError('无法创建本地文件，请检查保存路径权限')
   }
 
