@@ -1,6 +1,7 @@
 import { S3Client } from '@aws-sdk/client-s3'
 import type { Pluggable, RelativeMiddlewareOptions } from '@smithy/types'
 import type { S3Connection } from '@shared/types'
+import { createSigV2Plugin } from './sigv2'
 
 /**
  * S3Client 工厂 + 缓存。
@@ -57,12 +58,18 @@ export function createS3Client(connection: S3Connection): S3Client {
   }
   if (connection.sessionToken) credentials.sessionToken = connection.sessionToken
 
+  const isSigV2 = connection.signatureVersion === 'v2'
+
   const client = new S3Client({
     region: connection.region || 'us-east-1',
     endpoint: normalizeEndpoint(connection),
     forcePathStyle: connection.forcePathStyle,
     credentials,
     maxAttempts: 3,
+    // SigV2 网关不认 aws-chunked 编码与校验和尾部头，关闭 SDK 的默认校验和计算
+    ...(isSigV2
+      ? { requestChecksumCalculation: 'WHEN_REQUIRED' as const, responseChecksumValidation: 'WHEN_REQUIRED' as const }
+      : {}),
     requestHandler: {
       // 大文件传输的 socket 不应过早超时；SDK 默认已禁用 socket 超时
       connectTimeout: 15000,
@@ -70,6 +77,7 @@ export function createS3Client(connection: S3Connection): S3Client {
   })
 
   if (connection.compatSigning) client.middlewareStack.use(createCompatSigningPlugin())
+  if (isSigV2) client.middlewareStack.use(createSigV2Plugin(credentials))
 
   // 控制缓存体积，避免频繁编辑连接时无限增长
   if (clientCache.size > 30) {

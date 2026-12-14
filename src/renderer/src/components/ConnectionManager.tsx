@@ -8,6 +8,7 @@ import {
   List,
   Modal,
   Popconfirm,
+  Select,
   Space,
   Switch,
   Tag,
@@ -40,6 +41,7 @@ const DEFAULT_VALUES: Partial<S3ConnectionInput> = {
   forcePathStyle: true,
   useHttps: true,
   compatSigning: false,
+  signatureVersion: 'v4',
 }
 
 export function ConnectionManager({ open, onClose }: Props): JSX.Element {
@@ -85,6 +87,7 @@ export function ConnectionManager({ open, onClose }: Props): JSX.Element {
       forcePathStyle: true,
       useHttps: false,
       compatSigning: false,
+      signatureVersion: 'v4',
       sessionToken: '',
     })
   }
@@ -102,6 +105,7 @@ export function ConnectionManager({ open, onClose }: Props): JSX.Element {
       forcePathStyle: target.forcePathStyle,
       useHttps: target.useHttps ?? true,
       compatSigning: target.compatSigning ?? false,
+      signatureVersion: target.signatureVersion ?? 'v4',
       sessionToken: target.sessionToken ?? '',
     })
   }
@@ -113,9 +117,13 @@ export function ConnectionManager({ open, onClose }: Props): JSX.Element {
       const result = await api.connections.test(values)
       // 自动探测命中的签名方式/Region 回填到表单，保存后即长期生效
       const notes: string[] = []
+      if (result.appliedSignatureVersion !== undefined) {
+        form.setFieldsValue({ signatureVersion: result.appliedSignatureVersion })
+        notes.push(result.appliedSignatureVersion === 'v2' ? '已自动切换为 SigV2 签名' : '已自动切换为 SigV4 签名')
+      }
       if (result.appliedCompatSigning !== undefined) {
         form.setFieldsValue({ compatSigning: result.appliedCompatSigning })
-        notes.push(result.appliedCompatSigning ? '已自动启用兼容签名' : '已自动改用标准签名')
+        notes.push(result.appliedCompatSigning ? '已自动启用兼容签名' : '已自动关闭兼容签名')
       }
       if (result.appliedRegion) {
         form.setFieldsValue({ region: result.appliedRegion })
@@ -248,6 +256,18 @@ export function ConnectionManager({ open, onClose }: Props): JSX.Element {
             </Form.Item>
             <Form.Item label="Session Token" name="sessionToken">
               <Input.Password placeholder="选填" autoComplete="off" />
+            </Form.Item>
+            <Form.Item
+              label="签名版本"
+              name="signatureVersion"
+              tooltip="默认 SigV4；仅支持旧版签名的网关（常见于部分私有化存储）选 SigV2"
+            >
+              <Select
+                options={[
+                  { value: 'v4', label: 'SigV4（默认）' },
+                  { value: 'v2', label: 'SigV2（旧版网关）' },
+                ]}
+              />
             </Form.Item>
             <Form.Item label="Path Style" name="forcePathStyle" valuePropName="checked">
               <Switch />

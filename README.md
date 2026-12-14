@@ -48,7 +48,7 @@ docker compose -f docker-compose.minio.yml up -d
 
 在「连接管理」填写 Endpoint、Region、Access Key、Secret Key。MinIO / Ceph 等私有存储需开启 Path Style；HTTPS 存储直接把 Endpoint 写成 `https://...`。
 
-点「测试连接」时会自动探测可用的签名方式与 Region：若标准签名被服务端拒绝，会自动改用兼容签名（只签 host / x-amz-date / x-amz-content-sha256）并在表单里回填，点「保存配置」后长期生效。也可以用「兼容签名」开关手动指定。
+点「测试连接」时会自动探测可用的签名方式与 Region：若标准签名被服务端拒绝，会自动改用兼容签名（只签 host / x-amz-date / x-amz-content-sha256），再不行则改试 SigV2；命中后会把签名版本、兼容签名与 Region 回填到表单，点「保存配置」后长期生效。也可以用「签名版本」「兼容签名」手动指定。
 
 ## 使用说明
 
@@ -113,6 +113,7 @@ scripts         Linux 运行依赖安装脚本
 ## 常见问题
 
 - **测试连接报 `SignatureDoesNotMatch`（The request signature we calculated does not match...）**：先核对 Secret Access Key 是否与服务端完全一致；确认无误后开启「兼容签名」重试——AWS SDK v3 默认会把 `amz-sdk-invocation-id`、`amz-sdk-request`、`x-amz-user-agent` 与 `?x-id=` 一起纳入签名，部分私有化/旧版网关只按 `host;x-amz-date` 计算签名，因此报签名不匹配
+- **兼容签名也不行**：说明该网关只支持 SigV2（AWS 旧版签名，SDK v3 已不支持），把「签名版本」切到 `SigV2` 即可；测试连接也会自动尝试并回填
 - **删除存储桶失败**：S3 不允许删除非空桶，先清空对象
 - **Linux 启动报沙箱错误**：使用 `--no-sandbox` 启动，或为 chrome-sandbox 配置 SUID
 - **`An object could not be cloned`**：已修复，任务对象只暴露可序列化字段

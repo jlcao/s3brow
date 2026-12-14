@@ -23,6 +23,8 @@ export interface S3Connection {
    * 开启后签名只覆盖 host / x-amz-date / x-amz-content-sha256。
    */
   compatSigning?: boolean
+  /** 签名版本，默认 V4；仅支持 SigV2 的旧网关可设为 v2 */
+  signatureVersion?: 'v4' | 'v2'
   /** 会话令牌（临时凭证场景） */
   sessionToken?: string
   createdAt: number
@@ -40,6 +42,8 @@ export interface ConnectionTestResult {
   latencyMs?: number
   /** 测试过程中自动切换了签名方式时回传，前端据此同步表单 */
   appliedCompatSigning?: boolean
+  /** 测试过程中自动切换了签名版本（v4/v2）时回传 */
+  appliedSignatureVersion?: 'v4' | 'v2'
   /** 测试过程中自动切换到可用 Region 时回传 */
   appliedRegion?: string
 }

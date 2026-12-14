@@ -104,27 +104,42 @@ function isSignatureError(err: unknown): boolean {
   return /signature we calculated|signing method/i.test((err as Error)?.message ?? '')
 }
 
+type SignatureVersion = 'v4' | 'v2'
+
 interface AttemptPlan {
   region: string
   compatSigning: boolean
+  signatureVersion: SignatureVersion
 }
 
 /** 单次尝试上限，避免异常服务端把探测放大成大量请求 */
-const MAX_TEST_ATTEMPTS = 6
+const MAX_TEST_ATTEMPTS = 8
+
+function planKey(plan: AttemptPlan): string {
+  return `${plan.region}|${plan.compatSigning}|${plan.signatureVersion}`
+}
+
+function planLabel(plan: AttemptPlan): string {
+  const signing = plan.signatureVersion === 'v2' ? 'SigV2' : plan.compatSigning ? '兼容签名' : '标准签名'
+  return `${signing}@${plan.region}`
+}
 
 /**
  * 使用临时客户端测试连通性，不污染缓存中的正式客户端状态。
  * 私有化/旧版 S3 网关常见「标准签名不通、兼容签名通」或 Region 不匹配的情况，
- * 这里自动按「标准签名 → 兼容签名 → 服务端提示的 Region → us-east-1」顺序探测，
+ * 这里自动按「当前配置 → 另一种签名方式 → SigV2 → 服务端提示的 Region → us-east-1」顺序探测，
  * 命中后把实际可用的签名方式/Region 回传给前端，保存后即可长期生效。
  */
 export async function testConnection(input: S3ConnectionInput): Promise<ConnectionTestResult> {
   validateInput(input)
   const baseRegion = input.region?.trim() || 'us-east-1'
   const baseCompat = Boolean(input.compatSigning)
+  const baseVersion: SignatureVersion = input.signatureVersion === 'v2' ? 'v2' : 'v4'
+  const otherVersion: SignatureVersion = baseVersion === 'v2' ? 'v4' : 'v2'
   const pending: AttemptPlan[] = [
-    { region: baseRegion, compatSigning: baseCompat },
-    { region: baseRegion, compatSigning: !baseCompat },
+    { region: baseRegion, compatSigning: baseCompat, signatureVersion: baseVersion },
+    { region: baseRegion, compatSigning: !baseCompat, signatureVersion: baseVersion },
+    { region: baseRegion, compatSigning: false, signatureVersion: otherVersion },
   ]
   const tried = new Set<string>()
   const triedLabels: string[] = []
@@ -134,16 +149,17 @@ export async function testConnection(input: S3ConnectionInput): Promise<Connecti
   while (pending.length > 0 && attempts < MAX_TEST_ATTEMPTS) {
     const plan = pending.shift()
     if (!plan) break
-    const key = `${plan.region}|${plan.compatSigning}`
+    const key = planKey(plan)
     if (tried.has(key)) continue
     tried.add(key)
     attempts += 1
-    triedLabels.push(`${plan.compatSigning ? '兼容签名' : '标准签名'}@${plan.region}`)
+    triedLabels.push(planLabel(plan))
 
     const temp: S3Connection = {
       ...input,
       region: plan.region,
       compatSigning: plan.compatSigning,
+      signatureVersion: plan.signatureVersion,
       id: `test-${randomUUID()}`,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -160,6 +176,7 @@ export async function testConnection(input: S3ConnectionInput): Promise<Connecti
         buckets: result.Buckets?.length ?? 0,
         latencyMs,
         appliedCompatSigning: plan.compatSigning !== baseCompat ? plan.compatSigning : undefined,
+        appliedSignatureVersion: plan.signatureVersion !== baseVersion ? plan.signatureVersion : undefined,
         appliedRegion: plan.region !== baseRegion ? plan.region : undefined,
       }
     } catch (err) {
@@ -169,16 +186,20 @@ export async function testConnection(input: S3ConnectionInput): Promise<Connecti
       const hinted = errorRegionHint(err)
       if (hinted) {
         // 优先用服务端提示的 Region 重试，并保持当前签名方式不变
-        if (!tried.has(`${hinted}|${!plan.compatSigning}`)) {
-          pending.unshift({ region: hinted, compatSigning: !plan.compatSigning })
-        }
-        if (!tried.has(`${hinted}|${plan.compatSigning}`)) {
-          pending.unshift({ region: hinted, compatSigning: plan.compatSigning })
+        const regionPlans: AttemptPlan[] = [
+          { region: hinted, compatSigning: plan.compatSigning, signatureVersion: otherVersion },
+          { region: hinted, compatSigning: plan.compatSigning, signatureVersion: plan.signatureVersion },
+        ]
+        for (const candidate of regionPlans) {
+          if (!tried.has(planKey(candidate))) pending.unshift(candidate)
         }
       }
-      if (plan.region !== 'us-east-1' && !tried.has(`us-east-1|${!plan.compatSigning}`)) {
-        pending.push({ region: 'us-east-1', compatSigning: !plan.compatSigning })
+      const fallback: AttemptPlan = {
+        region: 'us-east-1',
+        compatSigning: !plan.compatSigning,
+        signatureVersion: plan.signatureVersion,
       }
+      if (plan.region !== 'us-east-1' && !tried.has(planKey(fallback))) pending.push(fallback)
     } finally {
       invalidateClients(temp.id)
     }
@@ -187,7 +208,7 @@ export async function testConnection(input: S3ConnectionInput): Promise<Connecti
   const code = errorCode(firstError)
   const rawMessage = (firstError as Error)?.message ?? '未知错误'
   const hint = isSignatureError(firstError)
-    ? '（已尝试标准签名与兼容签名；若仍失败，请核对 Secret Access Key 是否与服务端一致，或该网关是否只支持旧版 SigV2 签名）'
+    ? `（已尝试 ${triedLabels.join('、')}；若仍失败，请核对 Secret Access Key 是否与服务端一致）`
     : ''
   const message = `${code ? `${code}: ` : ''}${rawMessage}${hint}`
   logger.warn('connection', '连通性测试失败', { tried: triedLabels, message: rawMessage })
