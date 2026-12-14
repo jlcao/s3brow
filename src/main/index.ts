@@ -1,7 +1,9 @@
 import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'node:path'
+import { IPC } from '@shared/ipc-channels'
 import { initConfig } from './config/env'
 import { logger } from './core/logger'
+import { sendToRenderer } from './core/ipc'
 import { registerAllIpc } from './ipc'
 import { abortAllTasks, initTransferService } from './services/transfer.service'
 
@@ -14,6 +16,8 @@ function createWindow(): void {
     minWidth: 1040,
     minHeight: 680,
     title: 'S3Brow · 对象存储管理',
+    // Linux / Windows 去掉系统标题栏，由渲染进程自绘；macOS 保留原生标题栏
+    frame: process.platform !== 'win32' && process.platform !== 'linux',
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -28,6 +32,18 @@ function createWindow(): void {
   initTransferService(mainWindow.webContents)
 
   mainWindow.once('ready-to-show', () => mainWindow?.show())
+
+  mainWindow.on('maximize', () => {
+    if (mainWindow) sendToRenderer(mainWindow.webContents, IPC.EVENT_WINDOW_MAXIMIZED_CHANGED, true)
+  })
+  mainWindow.on('unmaximize', () => {
+    if (mainWindow) sendToRenderer(mainWindow.webContents, IPC.EVENT_WINDOW_MAXIMIZED_CHANGED, false)
+  })
+  mainWindow.webContents.on('did-finish-load', () => {
+    if (mainWindow) {
+      sendToRenderer(mainWindow.webContents, IPC.EVENT_WINDOW_MAXIMIZED_CHANGED, mainWindow.isMaximized())
+    }
+  })
 
   const rendererUrl = process.env['ELECTRON_RENDERER_URL']
   if (rendererUrl) {

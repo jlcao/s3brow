@@ -31,6 +31,10 @@ const ALLOWED_REQUEST_CHANNELS: ReadonlySet<string> = new Set([
   IPC.APP_SET_DOWNLOAD_DIR,
   IPC.SETTINGS_GET_TRANSFER,
   IPC.SETTINGS_UPDATE_TRANSFER,
+  IPC.WINDOW_MINIMIZE,
+  IPC.WINDOW_MAXIMIZE_TOGGLE,
+  IPC.WINDOW_IS_MAXIMIZED,
+  IPC.WINDOW_CLOSE,
 ])
 
 const ALLOWED_EVENT_CHANNELS: ReadonlySet<string> = new Set([
@@ -39,9 +43,12 @@ const ALLOWED_EVENT_CHANNELS: ReadonlySet<string> = new Set([
   IPC.EVENT_TASK_ADDED,
   IPC.EVENT_LOG,
   IPC.EVENT_APP_STATUS,
+  IPC.EVENT_WINDOW_MAXIMIZED_CHANGED,
 ])
 
 const api = {
+  platform: process.platform,
+
   invoke<T>(channel: string, payload?: unknown): Promise<IpcResult<T>> {
     if (!ALLOWED_REQUEST_CHANNELS.has(channel)) {
       return Promise.resolve({

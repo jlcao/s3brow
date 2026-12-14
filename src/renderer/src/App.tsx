@@ -7,6 +7,7 @@ import { ConnectionManager } from './components/ConnectionManager'
 import { FileBrowser } from './components/FileBrowser'
 import { SettingsModal } from './components/SettingsModal'
 import { TaskPanel } from './components/TaskPanel'
+import { TitleBar } from './components/TitleBar'
 import { useAppStore } from './store/app.store'
 
 const { Header, Sider, Content } = Layout
@@ -52,6 +53,7 @@ export default function App(): JSX.Element {
   return (
     <ConfigProvider theme={{ token: { colorPrimary: '#1677ff', borderRadius: 6 } }}>
       <Layout className="app-layout">
+        <TitleBar />
         <Header className="app-header">
           <div className="brand">
             <CloudOutlined className="brand-icon" />

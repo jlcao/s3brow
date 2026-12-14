@@ -31,6 +31,64 @@ textarea,
   flex-direction: column;
 }
 
+/* 自绘标题栏：整条可拖动，按钮区域单独禁用拖动 */
+.app-titlebar {
+  height: 34px;
+  min-height: 34px;
+  padding-left: 14px;
+  display: flex;
+  align-items: center;
+  background: #f5f5f5;
+  border-bottom: 1px solid #e6e6e6;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.titlebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1677ff;
+}
+
+.titlebar-title {
+  margin-left: 12px;
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.titlebar-controls {
+  margin-left: auto;
+  display: flex;
+  height: 100%;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.titlebar-btn {
+  width: 44px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: #555;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.titlebar-btn:hover {
+  background: #e3e3e3;
+}
+
+.titlebar-btn-close:hover {
+  background: #e81123;
+  color: #fff;
+}
+
 .app-header {
   height: 56px;
   line-height: 56px;

@@ -42,12 +42,19 @@ export const IPC = {
   SETTINGS_GET_TRANSFER: 'settings:get-transfer',
   SETTINGS_UPDATE_TRANSFER: 'settings:update-transfer',
 
+  // 自绘标题栏窗口控制
+  WINDOW_MINIMIZE: 'window:minimize',
+  WINDOW_MAXIMIZE_TOGGLE: 'window:maximize-toggle',
+  WINDOW_IS_MAXIMIZED: 'window:is-maximized',
+  WINDOW_CLOSE: 'window:close',
+
   // 主进程 → 渲染进程 事件
   EVENT_TASKS_CHANGED: 'event:tasks-changed',
   EVENT_TASK_UPDATED: 'event:task-updated',
   EVENT_TASK_ADDED: 'event:task-added',
   EVENT_LOG: 'event:log',
   EVENT_APP_STATUS: 'event:app-status',
+  EVENT_WINDOW_MAXIMIZED_CHANGED: 'event:window-maximized-changed',
 } as const
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC]

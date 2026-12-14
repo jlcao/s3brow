@@ -166,9 +166,30 @@ function registerTransferIpc(): void {
   })
 }
 
+function registerWindowIpc(): void {
+  const currentWindow = (): BrowserWindow | undefined =>
+    BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? undefined
+
+  registerIpc(IPC.WINDOW_MINIMIZE, () => {
+    currentWindow()?.minimize()
+  })
+  registerIpc(IPC.WINDOW_MAXIMIZE_TOGGLE, () => {
+    const window = currentWindow()
+    if (!window) return false
+    if (window.isMaximized()) window.unmaximize()
+    else window.maximize()
+    return true
+  })
+  registerIpc(IPC.WINDOW_IS_MAXIMIZED, () => currentWindow()?.isMaximized() ?? false)
+  registerIpc(IPC.WINDOW_CLOSE, () => {
+    currentWindow()?.close()
+  })
+}
+
 export function registerAllIpc(): void {
   registerConnectionIpc()
   registerBucketIpc()
   registerObjectIpc()
   registerTransferIpc()
+  registerWindowIpc()
 }

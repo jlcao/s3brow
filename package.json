@@ -58,6 +58,11 @@
       "target": "nsis",
       "icon": "build/icon.ico"
     },
+    "nsis": {
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "S3Brow"
+    },
     "linux": {
       "target": [
         "deb",
@@ -69,7 +74,18 @@
       "executableArgs": [
         "--no-sandbox"
       ],
-      "icon": "build/icons"
+      "icon": "build/icons",
+      "desktop": {
+        "Name": "S3Brow",
+        "Comment": "S3 对象存储管理工具",
+        "Terminal": "false",
+        "Categories": "Utility;",
+        "StartupWMClass": "S3Brow"
+      }
+    },
+    "deb": {
+      "afterInstall": "build/deb-after-install.tpl",
+      "afterRemove": "build/deb-after-remove.tpl"
     }
   }
 }

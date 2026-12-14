@@ -85,6 +85,10 @@ npm run dist    # 生成安装包到 dist/
 
 打包目标：macOS（dmg/zip）、Windows（nsis）、Linux（deb/AppImage）。
 
+窗口标题栏：Linux 与 Windows 使用无边框窗口和自绘标题栏（支持拖动、双击最大化、最小化/最大化/关闭）；macOS 保留系统原生标题栏。
+
+桌面图标：Windows 安装器强制创建桌面快捷方式；deb 安装时会为已有用户（含 root）在桌面创建 `S3Brow.desktop`（遵循 `XDG_DESKTOP_DIR` 配置），卸载时自动清理。
+
 Linux / 统信 UOS：
 
 - x86_64 与 arm64 可直接使用（Electron 官方提供对应二进制）

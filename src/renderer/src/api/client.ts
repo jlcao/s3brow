@@ -114,6 +114,14 @@ export const api = {
     setDownloadDir: (dir: string): Promise<string> => invoke(IPC.APP_SET_DOWNLOAD_DIR, { dir }),
     getPathForFile: (file: File): string => window.api.getPathForFile(file),
   },
+  windowControls: {
+    minimize: (): Promise<void> => invoke(IPC.WINDOW_MINIMIZE),
+    toggleMaximize: (): Promise<boolean> => invoke(IPC.WINDOW_MAXIMIZE_TOGGLE),
+    isMaximized: (): Promise<boolean> => invoke(IPC.WINDOW_IS_MAXIMIZED),
+    close: (): Promise<void> => invoke(IPC.WINDOW_CLOSE),
+    onMaximizedChange: (listener: (maximized: boolean) => void): (() => void) =>
+      window.api.on(IPC.EVENT_WINDOW_MAXIMIZED_CHANGED, (payload) => listener(payload === true)),
+  },
   onTasksChanged: (listener: (tasks: TransferTask[]) => void): (() => void) =>
     window.api.on(IPC.EVENT_TASKS_CHANGED, (payload) => listener(payload as TransferTask[])),
 }
